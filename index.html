@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI 辩论备战台 Pro</title>
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root {
+  --bg: #0b0d13;
+  --panel: rgba(24, 28, 38, 0.65);
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-gradient: linear-gradient(135deg, #6366f1, #a855f7);
+  --pro: #38bdf8;
+  --pro-bg: rgba(56, 189, 248, 0.12);
+  --con: #f87171;
+  --con-bg: rgba(248, 113, 113, 0.12);
+  --success: #10b981;
+  --danger: #ef4444;
+  --glass-blur: blur(16px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0; height: 100vh; height: 100dvh; overflow: hidden;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(168, 85, 247, 0.1) 0%, transparent 40%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  display: flex;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+/* ========== 侧边栏 ========== */
+.sidebar {
+  width: 260px; flex-shrink: 0;
+  background: rgba(15, 18, 25, 0.92);
+  border-right: 1px solid var(--border);
+  backdrop-filter: var(--glass-blur);
+  display: flex; flex-direction: column;
+  padding: 20px 16px; z-index: 60;
+  position: fixed; top: 0; left: 0; bottom: 0;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  transform: translateX(0);
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), margin 0.3s;
+}
+body.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+.sidebar-footer { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 12px 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.logo-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-gradient); display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); flex-shrink: 0; }
+.brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.5px; white-space: nowrap; }
+.brand p { margin: 2px 0 0; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.nav-menu { display: flex; flex-direction: column; gap: 8px; flex: 1; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; border: 1px solid transparent; white-space: nowrap; }
+.nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.nav-item.active { background: rgba(99, 102, 241, 0.15); color: var(--accent); border-color: rgba(99, 102, 241, 0.3); }
+.nav-icon { font-size: 18px; width: 24px; text-align: center; }
+
+.menu-toggle {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  color: var(--text); display: grid; place-items: center; cursor: pointer;
+  flex-shrink: 0; transition: all 0.2s;
+}
+.menu-toggle .bars { display: flex; flex-direction: column; gap: 5px; }
+.menu-toggle .bars span { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+.menu-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(2px); z-index: 55; display: none; }
+.menu-overlay.open { display: block; }
+
+/* ========== 主区域 ========== */
+.main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin-left: 260px; transition: margin 0.3s; }
+body.sidebar-collapsed .main-area { margin-left: 0; }
+.topbar { height: 70px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: rgba(15,18,25,0.4); backdrop-filter: var(--glass-blur); gap: 16px; flex-shrink: 0; padding-top: env(safe-area-inset-top); }
+.topbar h2 { margin: 0; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+.view { flex: 1; display: none; flex-direction: column; min-height: 0; overflow-y: auto; padding: 24px; gap: 20px; }
+.view.active { display: flex; }
+
+/* ========== 表单组件 ========== */
+textarea, input[type="text"], input[type="password"], select {
+  width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; transition: all 0.2s;
+}
+textarea:focus, input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+
+.btn { padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.btn-primary { background: var(--accent-gradient); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-ghost { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.09); }
+.btn-danger { background: rgba(239,68,68,0.12); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+.btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 8px; }
+
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; gap: 16px; text-align: center; padding: 40px 20px; }
+.spinner { width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; backdrop-filter: var(--glass-blur); }
+.section-title { font-size: 15px; font-weight: 700; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+
+/* ========== 辩题输入区 ========== */
+.topic-bar { display: flex; gap: 12px; flex-wrap: wrap; }
+.topic-bar textarea { flex: 1; min-height: 60px; }
+.topic-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* ========== 正反双栏 ========== */
+.duel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.side-card { border-radius: 16px; padding: 20px; border: 1px solid var(--border); background: var(--panel); backdrop-filter: var(--glass-blur); }
+.side-card.pro { border-top: 3px solid var(--pro); }
+.side-card.con { border-top: 3px solid var(--con); }
+.side-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.side-badge { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+.side-badge.pro { color: var(--pro); background: var(--pro-bg); }
+.side-badge.con { color: var(--con); background: var(--con-bg); }
+.side-card h3 { margin: 0; font-size: 16px; }
+.block-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; }
+.block-body { font-size: 14px; line-height: 1.7; }
+.block-body p { margin: 6px 0; }
+.point-list { margin: 6px 0; padding-left: 20px; }
+.point-list li { margin: 6px 0; line-height: 1.6; }
+
+/* ========== 身份切换 ========== */
+.switch-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: none; background: transparent; color: var(--muted); padding: 9px 18px; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.seg button.active.pro { background: var(--pro-bg); color: var(--pro); }
+.seg button.active.con { background: var(--con-bg); color: var(--con); }
+.role-tip { font-size: 13px; color: var(--muted); }
+.role-tip b { color: var(--text); }
+
+/* ========== 消息时间线 ========== */
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 4px 2px; }
+.round-card { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--panel); backdrop-filter: var(--glass-blur); }
+.msg { border-bottom: 1px solid var(--border); }
+.msg:last-child { border-bottom: none; }
+.msg-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; cursor: pointer; user-select: none; }
+.msg-head:hover { background: rgba(255,255,255,0.03); }
+.msg-tag { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; flex-shrink: 0; }
+.msg-tag.pro { color: var(--pro); background: var(--pro-bg); }
+.msg-tag.con { color: var(--con); background: var(--con-bg); }
+.msg-tag.ask { outline: 1px solid rgba(255,255,255,0.15); }
+.msg-time { font-size: 11px; color: var(--muted); margin-left: auto; flex-shrink: 0; }
+.msg-arrow { font-size: 12px; color: var(--muted); transition: transform 0.2s; flex-shrink: 0; }
+.msg.collapsed .msg-arrow { transform: rotate(-90deg); }
+.msg-body { padding: 0 18px 16px 18px; line-height: 1.75; font-size: 14px; }
+.msg.collapsed .msg-body { display: none; }
+.msg-body .block-label { margin-top: 4px; }
+.msg-body p { margin: 8px 0; }
+.msg-body ul, .msg-body ol { margin: 8px 0; padding-left: 22px; }
+.msg-body li { margin: 6px 0; }
+.streaming-cursor { display: inline-block; width: 8px; height: 15px; background: var(--accent); margin-left: 2px; animation: blink 1s infinite; vertical-align: middle; }
+@keyframes blink { 50% { opacity: 0; } }
+.msg-status { font-size: 12px; color: var(--muted); padding: 0 18px 12px; }
+
+/* ========== 输入区 ========== */
+.composer { border-top: 1px solid var(--border); padding: 16px 24px 20px; background: rgba(15,18,25,0.4); backdrop-filter: var(--glass-blur); flex-shrink: 0; }
+.composer-row { display: flex; gap: 12px; align-items: flex-end; }
+.composer-row textarea { flex: 1; min-height: 64px; }
+.composer-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ========== 弹窗 ========== */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 100; display: none; place-items: center; }
+.modal-overlay.open { display: grid; }
+.modal-box { width: 460px; max-width: 95%; background: #181c26; border: 1px solid var(--border); border-radius: 16px; padding: 28px; max-height: 90vh; overflow-y: auto; }
+.modal-box h3 { margin: 0 0 6px; font-size: 18px; }
+.modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+
+.toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e2430; border: 1px solid var(--border); color: var(--text); padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.25s; max-width: 90%; }
+.toast.show { opacity: 1; }
+
+/* ========== 响应式 ========== */
+@media (max-width: 900px) {
+  .duel-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  body.drawer-open .sidebar { transform: translateX(0); }
+  .main-area { margin-left: 0; }
+  .view { padding: 16px; }
+  .topbar { padding: 0 16px; }
+  .composer { padding: 12px 16px 16px; }
+  .topic-bar { flex-direction: column; }
+  .topic-bar .btn { width: 100%; }
+  textarea, input[type="text"], input[type="password"] { font-size: 16px !important; }
+}
+
+/* ===== 材料库模块（mt 前缀，与原有模块命名隔离） ===== */
+.seg button.active.both { background: rgba(168, 85, 247, 0.15); color: #a855f7; }
+.mt-item { border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; overflow: hidden; background: rgba(255,255,255,0.02); }
+.mt-item-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; user-select: none; }
+.mt-item-head:hover { background: rgba(255,255,255,0.03); }
+.mt-item-claim { font-size: 14px; font-weight: 600; line-height: 1.5; }
+.mt-item-body { padding: 0 14px 14px; line-height: 1.75; font-size: 14px; }
+.mt-item.collapsed .mt-item-body { display: none; }
+.mt-item.collapsed .mt-arrow { transform: rotate(-90deg); }
+.mt-arrow { font-size: 12px; color: var(--muted); transition: transform 0.2s; flex-shrink: 0; }
+.mt-meta { font-size: 12px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.mt-meta a { color: var(--accent); text-decoration: none; word-break: break-all; }
+.mt-meta a:hover { text-decoration: underline; }
+.mt-source { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.mt-source:last-child { border-bottom: none; }
+.mt-source-title { font-size: 14px; font-weight: 600; line-height: 1.5; }
+.mt-source-title a { color: var(--text); text-decoration: none; }
+.mt-source-title a:hover { color: var(--accent); }
+.mt-source-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.mt-source-meta a { color: var(--accent); text-decoration: none; }
+.mt-empty { color: var(--muted); font-size: 14px; padding: 20px 0; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- ===== 侧边栏 ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logo-icon">辩</div>
+    <div>
+      <h1>AI 辩论备战台</h1>
+      <p>定义 · 判准 · 质询 · 材料</p>
+    </div>
+  </div>
+  <nav class="nav-menu">
+    <div class="nav-item active" data-view="analysis">
+      <span class="nav-icon">📋</span><span>辩题分析</span>
+    </div>
+    <div class="nav-item" data-view="debate">
+      <span class="nav-icon">⚔️</span><span>质询演练</span>
+    </div>
+    <div class="nav-item" data-view="material">
+      <span class="nav-icon">📚</span><span>辩题材料</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-ghost" id="btnOpenSettings">⚙️ API 设置</button>
+    <button class="btn btn-danger" id="btnClearAll">🗑️ 清空全部记录</button>
+  </div>
+</aside>
+<div class="menu-overlay" id="menuOverlay"></div>
+
+<!-- ===== 主区域 ===== -->
+<div class="main-area">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="menu-toggle" id="btnToggleMenu"><div class="bars"><span></span><span></span><span></span></div></button>
+      <h2 id="topbarTitle">辩题分析</h2>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="btnMobileSettings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- ===== 视图 1：辩题分析 ===== -->
+  <section class="view active" id="view-analysis">
+    <div class="card">
+      <div class="section-title">🎯 输入辩题</div>
+      <div class="topic-bar">
+        <textarea id="topicInput" placeholder="例如：人工智能的发展对人类是利大于弊 / 弊大于利"></textarea>
+        <button class="btn btn-primary" id="btnAnalyze">✨ 生成定义与判准</button>
+      </div>
+      <div class="topic-hint">AI 将分别为正方、反方输出：立场定义、核心概念界定、胜负判准与核心论点。生成结果会自动保存，刷新不丢失。</div>
+    </div>
+
+    <div class="duel-grid" id="duelGrid">
+      <div class="side-card pro">
+        <div class="side-head">
+          <span class="side-badge pro">正方</span>
+          <h3 id="proTitle">待生成</h3>
+        </div>
+        <div class="block-label">立场与概念定义</div>
+        <div class="block-body" id="proDefinition"><span class="empty-state">输入辩题后点击「生成定义与判准」</span></div>
+        <div class="block-label">比赛判准</div>
+        <div class="block-body" id="proCriteria"></div>
+        <div class="block-label">核心论点</div>
+        <div class="block-body" id="proPoints"></div>
+      </div>
+      <div class="side-card con">
+        <div class="side-head">
+          <span class="side-badge con">反方</span>
+          <h3 id="conTitle">待生成</h3>
+        </div>
+        <div class="block-label">立场与概念定义</div>
+        <div class="block-body" id="conDefinition"><span class="empty-state">输入辩题后点击「生成定义与判准」</span></div>
+        <div class="block-label">比赛判准</div>
+        <div class="block-body" id="conCriteria"></div>
+        <div class="block-label">核心论点</div>
+        <div class="block-body" id="conPoints"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 视图 2：质询演练 ===== -->
+  <section class="view" id="view-debate">
+    <div class="card">
+      <div class="switch-row">
+        <span class="role-tip">我扮演：</span>
+        <div class="seg" id="sideSeg">
+          <button data-side="pro" class="active pro">正方（质询反方）</button>
+          <button data-side="con" class="con">反方（质询正方）</button>
+        </div>
+        <span class="role-tip" id="roleTip">当前 <b>正方</b> 提问，AI 以 <b>反方</b> 身份作答</span>
+      </div>
+    </div>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div class="empty-state" id="chatEmpty">
+        <div style="font-size:40px;">⚔️</div>
+        <div>在下方输入你的质询问题，AI 将扮演对方辩手当场回应。<br>每一轮问答都可以点击标题栏折叠 / 展开。</div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-row">
+        <textarea id="questionInput" placeholder="输入质询问题，例如：请问对方辩友，您方说的「利大于弊」具体用什么标准衡量？"></textarea>
+        <div class="composer-actions">
+          <button class="btn btn-ghost" id="btnStop" style="display:none;">⏹ 停止</button>
+          <button class="btn btn-primary" id="btnSend">发送质询</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 视图 3：辩题材料库 ===== -->
+  <section class="view" id="view-material">
+    <div class="card">
+      <div class="section-title">📚 辩题材料库</div>
+      <div class="switch-row">
+        <span class="role-tip">需要哪一方材料：</span>
+        <div class="seg" id="mtSideSeg">
+          <button data-side="pro" class="active pro">正方材料</button>
+          <button data-side="con" class="con">反方材料</button>
+          <button data-side="both" class="both">双方材料</button>
+        </div>
+      </div>
+      <div class="topic-bar" style="margin-top:14px;">
+        <textarea id="mtInput" placeholder="输入问题、观点或关键词，例如：人工智能是否会在未来十年取代大量人类岗位"></textarea>
+        <button class="btn btn-primary" id="btnMtGen">🔍 生成并检索材料</button>
+      </div>
+      <div class="topic-hint">AI 按所选阵营整理论据；同时通过公开学术库（Crossref）检索真实可访问的文献并附原网页链接。AI 整理的出处仅作线索，正式引用前请点开链接核实原文。</div>
+    </div>
+
+    <div class="duel-grid" id="mtGrid"></div>
+
+    <div class="card" id="mtSourceCard" style="display:none;">
+      <div class="section-title">🔗 公开检索来源（真实网页）</div>
+      <div id="mtSourceList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== 设置弹窗 ===== -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-box">
+    <h3>API 设置</h3>
+    <div class="modal-sub">填写 OpenAI 兼容接口（/chat/completions）。配置仅保存在本机浏览器 localStorage，不会上传到任何服务器。</div>
+    <label>Base URL</label>
+    <input type="text" id="cfgUrl" placeholder="https://api.deepseek.com/v1">
+    <label>API Key</label>
+    <input type="password" id="cfgKey" placeholder="sk-...">
+    <label>模型名称</label>
+    <input type="text" id="cfgModel" placeholder="deepseek-chat">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCloseSettings">取消</button>
+      <button class="btn btn-primary" id="btnSaveSettings">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+ * 基础工具
+ * ===================================================== */
+function $(id) { return document.getElementById(id); }
+function safeParse(str, fallback) {
+  try { return str ? JSON.parse(str) : fallback; } catch (e) { return fallback; }
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function renderMarkdown(text) {
+  if (window.marked) {
+    try { return marked.parse(text || ''); } catch (e) { return escapeHtml(text); }
+  }
+  return escapeHtml(text).replace(/\n/g, '<br>');
+}
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+}
+
+/* =====================================================
+ * 配置与本地持久化
+ * ===================================================== */
+var CFG_KEY = 'debate_ai_cfg';
+var DATA_KEY = 'debate_ai_data';
+
+var defaultSettings = { url: 'https://api.deepseek.com/v1', key: '', model: 'deepseek-chat' };
+var settings = Object.assign({}, defaultSettings, safeParse(localStorage.getItem(CFG_KEY), {}));
+
+// 业务数据：辩题、分析结果、问答轮次、辩题材料
+var debate = {
+  topic: '',
+  analysis: null,          // { pro:{definition,criteria,points[]}, con:{...} }
+  rounds: [],              // { id, asker:'pro'|'con', question, answerer:'pro'|'con', answer, time }
+  material: null           // { query, side, sources:[{title,year,journal,abstract,url,source}], items:{pro:[],con:[]} }
+};
+var saved = safeParse(localStorage.getItem(DATA_KEY), null);
+if (saved) debate = Object.assign(debate, saved);
+
+function persist() {
+  localStorage.setItem(DATA_KEY, JSON.stringify(debate));
+}
+
+/* =====================================================
+ * 视图切换 / 侧边栏
+ * ===================================================== */
+function switchView(name) {
+  document.querySelectorAll('.nav-item').forEach(function (el) {
+    el.classList.toggle('active', el.dataset.view === name);
+  });
+  $('view-analysis').classList.toggle('active', name === 'analysis');
+  $('view-debate').classList.toggle('active', name === 'debate');
+  $('view-material').classList.toggle('active', name === 'material');
+  var titles = { analysis: '辩题分析', debate: '质询演练', material: '辩题材料' };
+  $('topbarTitle').textContent = titles[name] || '辩题分析';
+  closeSidebar();
+}
+document.querySelectorAll('.nav-item').forEach(function (el) {
+  el.addEventListener('click', function () { switchView(el.dataset.view); });
+});
+
+function isMobile() { return window.innerWidth <= 768; }
+
+function openDrawer() {
+  document.body.classList.add('drawer-open');
+  $('menuOverlay').classList.add('open');
+}
+function closeSidebar() {
+  // 移动端：关闭抽屉并隐藏遮罩；桌面侧栏的收起由 sidebar-collapsed 单独控制，这里不改动
+  document.body.classList.remove('drawer-open');
+  $('menuOverlay').classList.remove('open');
+}
+$('btnToggleMenu').addEventListener('click', function () {
+  if (isMobile()) {
+    if (document.body.classList.contains('drawer-open')) closeSidebar(); else openDrawer();
+  } else {
+    document.body.classList.toggle('sidebar-collapsed');
+  }
+});
+$('menuOverlay').addEventListener('click', closeSidebar);
+window.addEventListener('resize', function () {
+  if (!isMobile()) closeSidebar();
+});
+
+/* =====================================================
+ * 设置弹窗
+ * ===================================================== */
+function openSettings() {
+  $('cfgUrl').value = settings.url;
+  $('cfgKey').value = settings.key;
+  $('cfgModel').value = settings.model;
+  $('settingsModal').classList.add('open');
+}
+function closeSettings() { $('settingsModal').classList.remove('open'); }
+$('btnOpenSettings').addEventListener('click', openSettings);
+$('btnMobileSettings').addEventListener('click', openSettings);
+$('btnCloseSettings').addEventListener('click', closeSettings);
+$('btnSaveSettings').addEventListener('click', function () {
+  settings.url = $('cfgUrl').value.trim() || defaultSettings.url;
+  settings.key = $('cfgKey').value.trim();
+  settings.model = $('cfgModel').value.trim() || defaultSettings.model;
+  localStorage.setItem(CFG_KEY, JSON.stringify(settings));
+  closeSettings();
+  toast('API 配置已保存');
+});
+
+/* =====================================================
+ * API 调用
+ * ===================================================== */
+function checkReady() {
+  if (!settings.key) { toast('请先在右上角「API 设置」中填写 API Key'); return false; }
+  return true;
+}
+
+// 非流式：用于生成定义与判准
+async function callLlm(messages, temperature) {
+  var res = await fetch(settings.url.replace(/\/+$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.key },
+    body: JSON.stringify({ model: settings.model, messages: messages, temperature: temperature == null ? 0.5 : temperature })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status + '，请检查 URL / Key / 余额 / 跨域');
+  var data = await res.json();
+  return (data.choices[0].message.content || '').trim();
+}
+
+// 流式：用于质询回答
+async function callLlmStream(messages, onChunk, signal) {
+  var res = await fetch(settings.url.replace(/\/+$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + settings.key },
+    body: JSON.stringify({ model: settings.model, messages: messages, stream: true, temperature: 0.4 }),
+    signal: signal
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status + '，请检查 URL / Key / 余额 / 跨域');
+  var reader = res.body.getReader();
+  var decoder = new TextDecoder('utf-8');
+  var buffer = '';
+  while (true) {
+    var result = await reader.read();
+    if (result.done) break;
+    buffer += decoder.decode(result.value, { stream: true });
+    var lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].trim();
+      if (t.indexOf('data: ') === 0 && t !== 'data: [DONE]') {
+        try {
+          var json = JSON.parse(t.slice(6));
+          var delta = json.choices && json.choices[0] && json.choices[0].delta;
+          var content = (delta && delta.content) || '';
+          if (content) onChunk(content);
+        } catch (e) {}
+      }
+    }
+  }
+}
+
+/* =====================================================
+ * 视图 1：辩题分析
+ * ===================================================== */
+function analyzePrompt(topic) {
+  return [
+    { role: 'system', content: '你是资深辩论赛教练，精通立论、概念界定与评判标准设计。' },
+    { role: 'user', content:
+      '请针对辩题「' + topic + '」，分别为正方、反方完成立论框架设计。\n' +
+      '每一方需要给出：\n' +
+      '1. definition：立场定义与核心概念界定（关键词逐条解释，划定讨论范围）；\n' +
+      '2. criteria：本场比赛的胜负判准（用什么标准、在什么维度下比较出胜负）；\n' +
+      '3. points：3 条核心论证论点（每条一句话，逻辑清晰、可展开）。\n' +
+      '严格只输出 JSON，不要任何解释文字，格式如下：\n' +
+      '{"pro":{"definition":"","criteria":"","points":["","",""]},"con":{"definition":"","criteria":"","points":["","",""]}}'
+    }
+  ];
+}
+
+function normalizeAnalysis(raw, topic) {
+  // 尝试提取 JSON（兼容代码块包裹）
+  var jsonText = raw;
+  var fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) jsonText = fence[1];
+  var start = jsonText.indexOf('{');
+  var end = jsonText.lastIndexOf('}');
+  var parsed = null;
+  if (start >= 0 && end > start) {
+    parsed = safeParse(jsonText.slice(start, end + 1), null);
+  }
+  if (parsed && parsed.pro && parsed.con) return parsed;
+  // 降级：解析失败时按纯文本塞进定义栏
+  return {
+    pro: { definition: raw, criteria: '（AI 未按 JSON 返回，判准与论点请见上方定义内容）', points: [] },
+    con: { definition: '（JSON 解析失败，请重新生成）', criteria: '', points: [] }
+  };
+}
+
+function renderAnalysis() {
+  var a = debate.analysis;
+  if (!a) return;
+  $('proTitle').textContent = '正方：' + (debate.topic || '未命名辩题');
+  $('conTitle').textContent = '反方：' + (debate.topic || '未命名辩题');
+
+  fillSide('pro', a.pro);
+  fillSide('con', a.con);
+}
+
+function fillSide(side, data) {
+  data = data || {};
+  $(side === 'pro' ? 'proDefinition' : 'conDefinition').innerHTML = data.definition
+    ? renderMarkdown(data.definition) : '<span class="empty-state">暂无内容</span>';
+  $(side === 'pro' ? 'proCriteria' : 'conCriteria').innerHTML = data.criteria
+    ? renderMarkdown(data.criteria) : '<span class="empty-state">暂无内容</span>';
+  var points = Array.isArray(data.points) ? data.points.filter(Boolean) : [];
+  $(side === 'pro' ? 'proPoints' : 'conPoints').innerHTML = points.length
+    ? '<ul class="point-list">' + points.map(function (p) { return '<li>' + renderMarkdown(p) + '</li>'; }).join('') + '</ul>'
+    : '<span class="empty-state">暂无论点</span>';
+}
+
+var analyzing = false;
+$('btnAnalyze').addEventListener('click', async function () {
+  var topic = $('topicInput').value.trim();
+  if (!topic) return toast('请先输入辩题');
+  if (!checkReady()) return;
+  if (analyzing) return;
+
+  analyzing = true;
+  var btn = $('btnAnalyze');
+  btn.disabled = true;
+  btn.textContent = '✨ AI 立论中...';
+
+  // 先占位
+  ['proDefinition', 'proCriteria', 'proPoints', 'conDefinition', 'conCriteria', 'conPoints'].forEach(function (id) {
+    $(id).innerHTML = '<span class="empty-state"><span class="spinner"></span>AI 正在搭建双方立论框架...</span>';
+  });
+
+  try {
+    var raw = await callLlm(analyzePrompt(topic), 0.5);
+    debate.topic = topic;
+    debate.analysis = normalizeAnalysis(raw, topic);
+    persist();
+    renderAnalysis();
+    toast('立论框架已生成');
+  } catch (e) {
+    toast('生成失败：' + e.message);
+    ['proDefinition', 'conDefinition'].forEach(function (id) { $(id).innerHTML = '<span class="empty-state">生成失败，请重试</span>'; });
+  } finally {
+    analyzing = false;
+    btn.disabled = false;
+    btn.textContent = '✨ 生成定义与判准';
+  }
+});
+
+/* =====================================================
+ * 视图 2：质询演练
+ * ===================================================== */
+var mySide = 'pro';          // 我扮演的一方；AI 扮演另一方
+var activeAbort = null;
+var answering = false;
+
+$('sideSeg').addEventListener('click', function (e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  mySide = btn.dataset.side;
+  document.querySelectorAll('#sideSeg button').forEach(function (b) {
+    b.classList.toggle('active', b === btn);
+  });
+  var opp = mySide === 'pro' ? 'con' : 'pro';
+  $('roleTip').innerHTML = '当前 <b>' + (mySide === 'pro' ? '正方' : '反方') + '</b> 提问，AI 以 <b>' + (opp === 'pro' ? '正方' : '反方') + '</b> 身份作答';
+});
+
+function analysisBrief() {
+  var a = debate.analysis;
+  if (!a) return '（尚未生成双方立论框架，可先到「辩题分析」页生成）';
+  function fmt(side) {
+    var d = a[side] || {};
+    return (side === 'pro' ? '正方' : '反方') + '：定义「' + (d.definition || '') + '」；判准「' + (d.criteria || '') + '」；论点：' +
+      (Array.isArray(d.points) ? d.points.join('；') : '');
+  }
+  return fmt('pro') + '\n' + fmt('con');
+}
+
+function debateSystemPrompt(answerer) {
+  var roleName = answerer === 'pro' ? '正方' : '反方';
+  return '你是辩论赛中的' + roleName + '辩手，正在接受对方质询。\n' +
+    '辩题：' + (debate.topic || '（未设定）') + '\n' +
+    '双方立论框架如下：\n' + analysisBrief() + '\n\n' +
+    '要求：\n' +
+    '1. 始终站在' + roleName + '立场作答，不得出卖己方定义与判准；\n' +
+    '2. 直接回应对方问题，先正面回答，再指出问题中的前提偏差、偷换概念或逻辑漏洞；\n' +
+    '3. 可分点作答，语言专业、有交锋感，避免空话套话；\n' +
+    '4. 使用 Markdown 排版，控制在 400 字以内。';
+}
+
+function historyToMessages() {
+  return debate.rounds.map(function (r) {
+    return [
+      { role: 'user', content: (r.asker === 'pro' ? '正方' : '反方') + '质询：' + r.question },
+      { role: 'assistant', content: (r.answerer === 'pro' ? '正方' : '反方') + '回应：' + r.answer }
+    ];
+  }).reduce(function (acc, pair) { return acc.concat(pair); }, []);
+}
+
+/* ---- 消息渲染（含折叠） ---- */
+function renderRounds() {
+  var box = $('chatScroll');
+  if (!debate.rounds.length) {
+    box.innerHTML = '<div class="empty-state"><div style="font-size:40px;">⚔️</div><div>在下方输入你的质询问题，AI 将扮演对方辩手当场回应。<br>每一轮问答都可以点击标题栏折叠 / 展开。</div></div>';
+    return;
+  }
+  box.innerHTML = '';
+  debate.rounds.forEach(function (r) { box.appendChild(buildRound(r)); });
+  box.scrollTop = box.scrollHeight;
+}
+
+function buildRound(r) {
+  var card = document.createElement('div');
+  card.className = 'round-card';
+
+  // 提问消息
+  var askEl = buildMsg({
+    tag: r.asker === 'pro' ? '正方问' : '反方问',
+    tagClass: r.asker,
+    role: 'ask',
+    time: r.time,
+    bodyHtml: renderMarkdown(r.question),
+    collapsed: !!r.collapsedAsk
+  });
+  // 回答消息
+  var ansEl = buildMsg({
+    tag: r.answerer === 'pro' ? '正方答' : '反方答',
+    tagClass: r.answerer,
+    role: 'ans',
+    time: r.time,
+    bodyHtml: r.answer ? renderMarkdown(r.answer) : '<span class="empty-state">未收到回应</span>',
+    collapsed: !!r.collapsedAns,
+    streaming: r.streaming
+  });
+
+  askEl.addEventListener('click', function () {
+    r.collapsedAsk = !askEl.classList.contains('collapsed');
+    askEl.classList.toggle('collapsed', r.collapsedAsk);
+    persist();
+  });
+  ansEl.addEventListener('click', function () {
+    r.collapsedAns = !ansEl.classList.contains('collapsed');
+    ansEl.classList.toggle('collapsed', r.collapsedAns);
+    persist();
+  });
+
+  card.appendChild(askEl);
+  card.appendChild(ansEl);
+  return card;
+}
+
+function buildMsg(opts) {
+  var el = document.createElement('div');
+  el.className = 'msg' + (opts.collapsed ? ' collapsed' : '');
+  el.innerHTML =
+    '<div class="msg-head">' +
+      '<span class="msg-tag ' + opts.tagClass + ' ' + opts.role + '">' + escapeHtml(opts.tag) + '</span>' +
+      '<span class="msg-time">' + escapeHtml(opts.time || '') + '</span>' +
+      '<span class="msg-arrow">▼</span>' +
+    '</div>' +
+    '<div class="msg-body">' + opts.bodyHtml + '</div>';
+  if (opts.streaming) {
+    var status = document.createElement('div');
+    status.className = 'msg-status';
+    status.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> AI 正在回应…';
+    el.appendChild(status);
+  }
+  return el;
+}
+
+// 流式过程中实时更新某一轮的回答卡片
+function updateAnswerStreaming(round, ansEl, chunk) {
+  round.answer += chunk;
+  var body = ansEl.querySelector('.msg-body');
+  body.innerHTML = renderMarkdown(round.answer) + '<span class="streaming-cursor"></span>';
+}
+
+$('btnSend').addEventListener('click', sendQuestion);
+$('questionInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendQuestion();
+});
+
+async function sendQuestion() {
+  var q = $('questionInput').value.trim();
+  if (!q) return toast('请输入质询问题');
+  if (!checkReady()) return;
+  if (answering) return toast('AI 正在回应，请稍候或点击停止');
+
+  var answerer = mySide === 'pro' ? 'con' : 'pro';
+  var round = {
+    id: Date.now(),
+    asker: mySide,
+    question: q,
+    answerer: answerer,
+    answer: '',
+    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+    streaming: true,
+    collapsedAsk: false,
+    collapsedAns: false
+  };
+  debate.rounds.push(round);
+  persist();
+  renderRounds();
+
+  answering = true;
+  $('btnSend').disabled = true;
+  $('btnStop').style.display = 'inline-flex';
+  $('questionInput').value = '';
+
+  // 取到刚渲染的回答元素
+  var card = $('chatScroll').lastChild;
+  var ansEl = card ? card.querySelectorAll('.msg')[1] : null;
+
+  var messages = [
+    { role: 'system', content: debateSystemPrompt(answerer) }
+  ].concat(historyToMessages());
+
+  activeAbort = new AbortController();
+
+  try {
+    await callLlmStream(messages, function (chunk) {
+      updateAnswerStreaming(round, ansEl, chunk);
+      var box = $('chatScroll');
+      box.scrollTop = box.scrollHeight;
+    }, activeAbort.signal);
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      round.answer = (round.answer || '') + '\n\n（已手动停止）';
+    } else {
+      round.answer = '**回应失败：**' + e.message;
+    }
+  } finally {
+    round.streaming = false;
+    activeAbort = null;
+    answering = false;
+    $('btnSend').disabled = false;
+    $('btnStop').style.display = 'none';
+    persist();
+    renderRounds();
+  }
+}
+
+$('btnStop').addEventListener('click', function () {
+  if (activeAbort) activeAbort.abort();
+});
+
+/* =====================================================
+ * 视图 3：辩题材料库（mt 前缀，与原有模块命名隔离）
+ * ===================================================== */
+var mtSide = 'pro';
+
+$('mtSideSeg').addEventListener('click', function (e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  mtSide = btn.dataset.side;
+  document.querySelectorAll('#mtSideSeg button').forEach(function (b) {
+    b.classList.toggle('active', b === btn);
+  });
+});
+
+function mtPrompt(query, sideLabel) {
+  return [
+    { role: 'system', content: '你是辩论赛资料研究员，擅长为指定阵营搜集和整理有说服力的论据材料。' },
+    { role: 'user', content:
+      '围绕问题/观点「' + query + '」，为' + sideLabel + '整理 3 条可用于辩论的材料。\n' +
+      '每条包含：\n' +
+      'claim：分论点（一句话立场）；\n' +
+      'evidence：论据展开，尽量给出具体数据、案例、机构或逻辑链，使用 Markdown；\n' +
+      'sourceHint：该论据可能出自的出处类型（如某类报告、媒体、研究机构，仅作线索，不要编造具体网址）；\n' +
+      'keywords：2-4 个用于检索原文的关键词。\n' +
+      '严格只输出 JSON：{"items":[{"claim":"","evidence":"","sourceHint":"","keywords":""}]}'
+    }
+  ];
+}
+
+function mtParseItems(raw) {
+  var text = raw;
+  var fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) text = fence[1];
+  var s = text.indexOf('{'), e = text.lastIndexOf('}');
+  var parsed = null;
+  if (s >= 0 && e > s) parsed = safeParse(text.slice(s, e + 1), null);
+  if (parsed && Array.isArray(parsed.items)) return parsed.items;
+  return [{ claim: '材料整理失败', evidence: raw || '（未返回有效内容）', sourceHint: '', keywords: '' }];
+}
+
+async function mtFetchCrossref(query, rows) {
+  var url = 'https://api.crossref.org/works?rows=' + rows +
+    '&select=title,DOI,container-title,issued,publisher' +
+    '&query=' + encodeURIComponent(query);
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, 8000);
+  try {
+    var res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error('检索接口 HTTP ' + res.status);
+    var data = await res.json();
+    var items = (data.message && data.message.items) || [];
+    return items.map(function (it) {
+      var title = (it.title && it.title[0]) || '无标题';
+      var journal = (it['container-title'] && it['container-title'][0]) || '';
+      var year = it.issued && it.issued['date-parts'] && it.issued['date-parts'][0] && it.issued['date-parts'][0][0];
+      var doi = it.DOI || '';
+      return {
+        title: title,
+        year: year || '',
+        journal: journal,
+        publisher: it.publisher || '',
+        url: doi ? ('https://doi.org/' + doi) : '',
+        source: 'Crossref 公开文献'
+      };
+    }).filter(function (r) { return r.url; });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function mtSearchUrl(keywords, query) {
+  var q = (keywords || query || '').trim();
+  return 'https://www.bing.com/search?q=' + encodeURIComponent(q);
+}
+
+function mtRender() {
+  var m = debate.material;
+  var grid = $('mtGrid');
+  grid.innerHTML = '';
+  if (!m) {
+    grid.innerHTML = '<div class="mt-empty">输入问题或观点，选择阵营后点击「生成并检索材料」</div>';
+    $('mtSourceCard').style.display = 'none';
+    return;
+  }
+  var sides = m.side === 'both' ? ['pro', 'con'] : [m.side];
+  sides.forEach(function (side) {
+    var card = document.createElement('div');
+    card.className = 'side-card ' + side;
+    var items = (m.items && m.items[side]) || [];
+    var head = side === 'pro' ? '正方材料' : '反方材料';
+    var html = '<div class="side-head"><span class="side-badge ' + side + '">' + (side === 'pro' ? '正方' : '反方') + '</span><h3>' + head + '</h3></div>';
+    if (!items.length) {
+      html += '<div class="mt-empty">该阵营暂无材料</div>';
+    } else {
+      items.forEach(function (it, idx) {
+        var collapsed = !!it.collapsed;
+        html += '<div class="mt-item' + (collapsed ? ' collapsed' : '') + '" data-side="' + side + '" data-idx="' + idx + '">' +
+          '<div class="mt-item-head"><span class="mt-arrow">▼</span><span class="mt-item-claim">' + renderMarkdown(it.claim || '') + '</span></div>' +
+          '<div class="mt-item-body">' +
+            '<div>' + renderMarkdown(it.evidence || '') + '</div>' +
+            '<div class="mt-meta">出处线索：' + escapeHtml(it.sourceHint || 'AI 整理，需自行核实') +
+            ' ｜ <a href="' + mtSearchUrl(it.keywords, m.query) + '" target="_blank" rel="noopener">🔎 检索原文网页</a></div>' +
+          '</div></div>';
+      });
+    }
+    card.innerHTML = html;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.mt-item').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var side = el.dataset.side, idx = Number(el.dataset.idx);
+      var it = debate.material.items[side][idx];
+      if (!it) return;
+      it.collapsed = !el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', it.collapsed);
+      persist();
+    });
+  });
+
+  var srcs = m.sources || [];
+  if (srcs.length) {
+    $('mtSourceCard').style.display = 'block';
+    $('mtSourceList').innerHTML = srcs.map(function (s) {
+      return '<div class="mt-source">' +
+        '<div class="mt-source-title"><a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener">' + escapeHtml(s.title) + '</a></div>' +
+        '<div class="mt-source-meta">' + escapeHtml([s.journal, s.publisher, s.year].filter(Boolean).join(' · ')) +
+        ' ｜ ' + escapeHtml(s.source) + ' ｜ <a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener">打开原网页 ↗</a></div>' +
+      '</div>';
+    }).join('');
+  } else {
+    $('mtSourceCard').style.display = 'none';
+  }
+}
+
+var mtLoading = false;
+$('btnMtGen').addEventListener('click', async function () {
+  var query = $('mtInput').value.trim();
+  if (!query) return toast('请先输入问题或观点');
+  if (!checkReady()) return;
+  if (mtLoading) return;
+
+  mtLoading = true;
+  var btn = $('btnMtGen');
+  btn.disabled = true;
+  btn.textContent = '🔍 检索中...';
+  $('mtGrid').innerHTML = '<div class="mt-empty"><span class="spinner"></span> AI 正在整理材料并检索公开来源...</div>';
+  $('mtSourceCard').style.display = 'none';
+
+  var sides = mtSide === 'both' ? ['pro', 'con'] : [mtSide];
+  var items = { pro: [], con: [] };
+  var sources = [];
+
+  try {
+    for (var i = 0; i < sides.length; i++) {
+      var side = sides[i];
+      var label = side === 'pro' ? '正方' : '反方';
+      var raw = await callLlm(mtPrompt(query, label), 0.5);
+      items[side] = mtParseItems(raw);
+    }
+    try {
+      sources = await mtFetchCrossref(query, 6);
+    } catch (e) {
+      sources = [];
+    }
+    debate.material = { query: query, side: mtSide, items: items, sources: sources };
+    persist();
+    mtRender();
+    toast('材料已生成' + (sources.length ? '，附 ' + sources.length + ' 条公开来源' : ''));
+  } catch (e) {
+    toast('材料生成失败：' + e.message);
+    $('mtGrid').innerHTML = '<div class="mt-empty">生成失败，请重试</div>';
+  } finally {
+    mtLoading = false;
+    btn.disabled = false;
+    btn.textContent = '🔍 生成并检索材料';
+  }
+});
+
+/* =====================================================
+ * 清空记录
+ * ===================================================== */
+$('btnClearAll').addEventListener('click', function () {
+  if (!confirm('确定清空辩题、立论框架、质询记录与材料库吗？此操作不可恢复。')) return;
+  debate = { topic: '', analysis: null, rounds: [], material: null };
+  persist();
+  $('topicInput').value = '';
+  $('mtInput').value = '';
+  renderAnalysis();
+  renderRounds();
+  mtRender();
+  toast('已清空全部记录');
+});
+
+/* =====================================================
+ * 初始化
+ * ===================================================== */
+if (debate.topic) $('topicInput').value = debate.topic;
+if (debate.material && debate.material.query) $('mtInput').value = debate.material.query;
+renderAnalysis();
+renderRounds();
+mtRender();
+closeSidebar();
+</script>
+</body>
+</html>
